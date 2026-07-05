@@ -1,7 +1,4 @@
-import type {
-  PaidProviderConfig,
-  UnifiedRouterConfig,
-} from "./config.js";
+import type { PaidProviderConfig, UnifiedRouterConfig } from "./config.js";
 
 export type MergedProvider = {
   type: "openai-compatible" | "cloudflare-workers-ai";
@@ -27,17 +24,17 @@ export type MergedProvider = {
 const HIGH_BAND: [number, number] = [0.667, 1.0];
 const LOW_BAND: [number, number] = [0.0, 0.333];
 
-function scaleInto(
-  score: number | undefined,
-  band: [number, number],
-): number {
+function scaleInto(score: number | undefined, band: [number, number]): number {
   const s = score ?? 0.5;
   const [low, high] = band;
   const span = high - low;
   return Number((low + s * span).toFixed(4));
 }
 
-function paidToMerged(p: PaidProviderConfig, band: [number, number]): MergedProvider {
+function paidToMerged(
+  p: PaidProviderConfig,
+  band: [number, number],
+): MergedProvider {
   return {
     type: "openai-compatible",
     name: p.name,
@@ -54,7 +51,9 @@ function paidToMerged(p: PaidProviderConfig, band: [number, number]): MergedProv
   };
 }
 
-function freeToMerged(f: UnifiedRouterConfig["free"] extends (infer T)[] | undefined ? T : never): MergedProvider {
+function freeToMerged(
+  f: UnifiedRouterConfig["free"] extends (infer T)[] | undefined ? T : never,
+): MergedProvider {
   // passthrough; free providers carry their own staticModels/freeModelPatterns.
   return { ...(f as object) } as MergedProvider;
 }

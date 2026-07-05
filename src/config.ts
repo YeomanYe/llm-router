@@ -26,14 +26,13 @@ const paidProviderSchema = z.object({
   timeoutMs: z.number().int().positive().optional(),
 });
 
-export interface PaidProviderConfig extends z.infer<typeof paidProviderSchema> {}
+export interface PaidProviderConfig
+  extends z.infer<typeof paidProviderSchema> {}
 
 // free-llm-router provider discriminated union — keep loose & passthrough so we
 // don't have to mirror its schema field-for-field. Validation of the union
 // itself happens inside free-llm-router's createRouterFromConfig.
-const freeProviderSchema = z
-  .object({ type: z.string() })
-  .passthrough();
+const freeProviderSchema = z.object({ type: z.string() }).passthrough();
 
 export type FreeProviderConfig = {
   type: "openai-compatible" | "cloudflare-workers-ai";

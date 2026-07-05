@@ -19,13 +19,13 @@ describe("createUnifiedRouter integration", () => {
     const fetchMock = vi.fn(async (url: string | URL) => {
       const s = url.toString();
       if (s.includes("/models")) {
-        return okResponse("[]") as any;
+        return okResponse("[]") as unknown as Response;
       }
       // minimax chat
       if (s.includes("minimaxi.com")) {
-        return okResponse("from-paid") as any;
+        return okResponse("from-paid") as unknown as Response;
       }
-      return okResponse("from-free") as any;
+      return okResponse("from-free") as unknown as Response;
     });
     vi.stubGlobal("fetch", fetchMock);
 

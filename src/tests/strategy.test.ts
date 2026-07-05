@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyStrategy } from "../strategy.js";
 import type { UnifiedRouterConfig } from "../config.js";
+import { applyStrategy } from "../strategy.js";
 
 const paid = {
   name: "minimax",
@@ -18,30 +18,43 @@ const free = {
   apiKey: "env/OPEN_ROUTER_API_KEY",
 } as const;
 
-const base = (strategy: UnifiedRouterConfig["strategy"]): UnifiedRouterConfig => ({
+type FreeProvider = NonNullable<UnifiedRouterConfig["free"]>[number];
+
+const base = (
+  strategy: UnifiedRouterConfig["strategy"],
+): UnifiedRouterConfig => ({
   paid: [paid],
-  free: [free as any],
+  free: [free as FreeProvider],
   strategy,
 });
+
+// Paid providers always emit staticModels via paidToMerged; narrow once for tests.
+function paidModels(merged: ReturnType<typeof applyStrategy>) {
+  const minimax = merged.find((p) => p.name === "minimax");
+  if (!minimax?.staticModels) {
+    throw new Error("minimax paid provider missing staticModels");
+  }
+  return minimax.staticModels;
+}
 
 describe("applyStrategy", () => {
   it("paid-first: paid scores in high band, free providers kept at low band", () => {
     const merged = applyStrategy(base("paid-first"));
-    const minimax = merged.find((p) => p.name === "minimax")!;
-    expect(minimax.staticModels?.[0].qualityScore).toBeGreaterThan(0.667);
-    expect(minimax.staticModels?.[1].qualityScore).toBeLessThan(
-      minimax.staticModels![0].qualityScore!,
+    const models = paidModels(merged);
+    expect(models[0].qualityScore).toBeGreaterThan(0.667);
+    expect(models[1].qualityScore).toBeLessThan(
+      models[0].qualityScore as number,
     );
     // both paid models stay in high band
-    for (const m of minimax.staticModels!) {
+    for (const m of models) {
       expect(m.qualityScore).toBeGreaterThan(0.667);
     }
   });
 
   it("free-first: free providers present; paid providers present but at low band", () => {
     const merged = applyStrategy(base("free-first"));
-    const minimax = merged.find((p) => p.name === "minimax")!;
-    for (const m of minimax.staticModels!) {
+    const models = paidModels(merged);
+    for (const m of models) {
       expect(m.qualityScore).toBeLessThanOrEqual(0.333);
     }
   });
@@ -60,7 +73,7 @@ describe("applyStrategy", () => {
 
   it("paid-only with no paid providers throws a helpful error", () => {
     expect(() =>
-      applyStrategy({ strategy: "paid-only", free: [free as any] }),
+      applyStrategy({ strategy: "paid-only", free: [free as FreeProvider] }),
     ).toThrow(/paid-only.*paid/i);
   });
 
@@ -72,8 +85,7 @@ describe("applyStrategy", () => {
 
   it("preserves relative order of paid models within their band (paid-first)", () => {
     const merged = applyStrategy(base("paid-first"));
-    const minimax = merged.find((p) => p.name === "minimax")!;
-    const scores = minimax.staticModels!.map((m) => m.qualityScore!);
+    const scores = paidModels(merged).map((m) => m.qualityScore as number);
     expect(scores[0]).toBeGreaterThan(scores[1]);
   });
 });

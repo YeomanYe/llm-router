@@ -12,7 +12,9 @@ export interface ParsedArgs {
 export function parseArgs(argv: string[]): ParsedArgs {
   const [command, ...rest] = argv;
   if (command !== "chat" && command !== "ping") {
-    throw new Error(`unknown command: ${command ?? "(none)"} (expected chat|ping)`);
+    throw new Error(
+      `unknown command: ${command ?? "(none)"} (expected chat|ping)`,
+    );
   }
 
   let config = "./unified.config.json";
@@ -45,9 +47,11 @@ async function main(): Promise<void> {
   const router = await createUnifiedRouterFromFile(args.config);
 
   if (args.command === "ping") {
-    const providers = (router as unknown as { providers?: unknown[] })
-      .providers ?? [];
-    console.log(`providers: ${Array.isArray(providers) ? providers.length : "?"}`);
+    const providers =
+      (router as unknown as { providers?: unknown[] }).providers ?? [];
+    console.log(
+      `providers: ${Array.isArray(providers) ? providers.length : "?"}`,
+    );
     return;
   }
 

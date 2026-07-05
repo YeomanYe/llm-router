@@ -1,0 +1,26 @@
+{
+  "strategy": "paid-first",
+  "paid": [
+    {
+      "name": "minimax",
+      "baseUrl": "https://api.minimaxi.com/v1",
+      "apiKey": "env/MINIMAX_API_KEY",
+      "models": [{ "id": "abab6.5-chat", "qualityScore": 0.95 }]
+    },
+    {
+      "name": "zhipu-paid",
+      "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+      "apiKey": "env/ZHIPU_API_KEY",
+      "models": [{ "id": "glm-4", "qualityScore": 0.9 }]
+    }
+  ],
+  "free": [
+    {
+      "type": "openai-compatible",
+      "name": "openrouter",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "apiKey": "env/OPEN_ROUTER_API_KEY"
+    }
+  ],
+  "timeoutMs": 30000
+}

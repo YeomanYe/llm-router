@@ -27,9 +27,7 @@ describe("parseUnifiedConfig", () => {
   });
 
   it("rejects an unknown strategy", () => {
-    expect(() =>
-      parseUnifiedConfig({ strategy: "balanced" }),
-    ).toThrow();
+    expect(() => parseUnifiedConfig({ strategy: "balanced" })).toThrow();
   });
 
   it("rejects a baseUrl that is not a URL", () => {
