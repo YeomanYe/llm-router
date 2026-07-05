@@ -6,20 +6,16 @@ import { applyStrategy, type MergedProvider } from "./strategy.js";
 /**
  * Build a free-llm-router RouterConfig from a UnifiedRouterConfig by applying
  * the strategy's qualityScore banding and merging paid + free providers.
+ *
+ * `discoverModels` is intentionally NOT touched here. Paid providers set
+ * `discoverModels:false` themselves in `paidToMerged` (their models are
+ * statically declared and must survive an empty /models response). Free
+ * passthrough providers are passed through untouched so the engine's default
+ * discovery (`true`) supplies their catalog — free-only/free-first configs
+ * would otherwise get an empty catalog and throw NoAvailableModelError.
  */
 function toRouterConfig(config: UnifiedRouterConfig) {
-  const merged: MergedProvider[] = applyStrategy(config);
-  // free-llm-router's openai-compatible provider defaults discoverModels=true.
-  // UnifiedRouterConfig is explicit-first: providers declare their models via
-  // staticModels (paid) or passthrough fields, and do not auto-discover unless
-  // the operator sets discoverModels:true explicitly. Defaulting to false:
-  //   - keeps statically-declared paid models in the catalog (a successful but
-  //     empty /models response would otherwise discard them), and
-  //   - prevents unintended network calls to free providers that have no
-  //     declared models during catalog construction.
-  const providers = merged.map((p) =>
-    p.discoverModels === undefined ? { ...p, discoverModels: false } : p,
-  );
+  const providers: MergedProvider[] = applyStrategy(config);
   return {
     ...(config.retry ? { retry: config.retry } : {}),
     ...(config.timeoutMs ? { timeoutMs: config.timeoutMs } : {}),

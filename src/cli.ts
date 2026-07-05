@@ -5,7 +5,6 @@ export interface ParsedArgs {
   command: "chat" | "ping";
   prompt?: string;
   config: string;
-  strategy?: string;
   tier: string;
 }
 
@@ -19,7 +18,6 @@ export function parseArgs(argv: string[]): ParsedArgs {
 
   let config = "./unified.config.json";
   let tier = "high-1";
-  let strategy: string | undefined;
   let prompt: string | undefined;
 
   for (let i = 0; i < rest.length; i++) {
@@ -28,8 +26,6 @@ export function parseArgs(argv: string[]): ParsedArgs {
       config = rest[++i];
     } else if (a === "--tier") {
       tier = rest[++i];
-    } else if (a === "--strategy") {
-      strategy = rest[++i];
     } else if (!a?.startsWith("--") && command === "chat") {
       prompt = a;
     }
@@ -39,7 +35,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     throw new Error("chat command requires a prompt argument");
   }
 
-  return { command, prompt, config, strategy, tier };
+  return { command, prompt, config, tier };
 }
 
 async function main(): Promise<void> {
@@ -47,11 +43,10 @@ async function main(): Promise<void> {
   const router = await createUnifiedRouterFromFile(args.config);
 
   if (args.command === "ping") {
-    const providers =
-      (router as unknown as { providers?: unknown[] }).providers ?? [];
-    console.log(
-      `providers: ${Array.isArray(providers) ? providers.length : "?"}`,
-    );
+    // ping reports what it can without making chat calls: the count of models
+    // the router has discovered/declared across all providers.
+    const models = await router.listModels();
+    console.log(`discovered models: ${models.length}`);
     return;
   }
 

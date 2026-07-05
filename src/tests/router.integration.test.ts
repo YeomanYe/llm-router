@@ -58,10 +58,15 @@ describe("createUnifiedRouter integration", () => {
       messages: [{ role: "user", content: "hi" }],
     });
     expect(res.content).toContain("from-paid");
-    const freeCalled = fetchMock.mock.calls.some(([u]) =>
-      u.toString().includes("openrouter.ai"),
-    );
-    expect(freeCalled).toBe(false);
+    // Paid-first must NOT fall through to the free provider for chat. The free
+    // provider's /models discovery endpoint may still be hit during catalog
+    // construction (free passthrough providers default to discoverModels:true),
+    // so we exclude that path and assert no free chat-completion call happens.
+    const freeChatCalled = fetchMock.mock.calls.some(([u]) => {
+      const s = u.toString();
+      return s.includes("openrouter.ai") && !s.includes("/models");
+    });
+    expect(freeChatCalled).toBe(false);
   });
 
   it("paid-only builds a router that never includes free providers", () => {

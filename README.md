@@ -47,7 +47,7 @@ Note: tiers are derived by free-llm-router from each model's qualityScore/contex
 ```bash
 npm run build
 ./dist/cli.js chat "summarize this" --config unified.config.json --tier high-1
-./dist/cli.js ping
+./dist/cli.js ping   # prints the count of models discovered/declared by the router
 ```
 
 ## Strategy cheat sheet

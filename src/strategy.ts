@@ -35,6 +35,12 @@ function paidToMerged(
   p: PaidProviderConfig,
   band: [number, number],
 ): MergedProvider {
+  // Paid providers are static-model-driven by design: every model is declared
+  // explicitly in `models`, so we disable endpoint discovery to keep a
+  // successful-but-empty /models response from dropping them out of the
+  // catalog. (Operator may still opt back in by setting discoverModels:true on
+  // the paid config — but PaidProviderConfig has no such field today, so the
+  // engine's default is overridden to false here.)
   return {
     type: "openai-compatible",
     name: p.name,
@@ -42,6 +48,7 @@ function paidToMerged(
     apiKey: p.apiKey,
     headers: p.headers,
     timeoutMs: p.timeoutMs,
+    discoverModels: false,
     staticModels: p.models.map((m) => ({
       id: m.id,
       qualityScore: scaleInto(m.qualityScore, band),
