@@ -4,6 +4,33 @@ import { parseUnifiedConfig, type UnifiedRouterConfig } from "./config.js";
 import { applyStrategy, type MergedProvider } from "./strategy.js";
 
 /**
+ * 过滤掉 apiKey 引用了缺失环境变量的 provider。
+ * free-llm-router 的 env/NAME 解析对缺失变量会抛错(导致整个 router 构造失败);
+ * 这里在构造前移除这类 provider,让"没配 OpenRouter key 就只用 minimax"这种
+ * 可选 fallback 场景能正常工作。过滤后若 strategy 的主组空了,自动降级 strategy。
+ */
+function filterUnavailableProviders(config: UnifiedRouterConfig): UnifiedRouterConfig {
+  const isAvailable = (p: { apiKey?: string }): boolean => {
+    const key = p.apiKey;
+    if (!key || !key.startsWith("env/")) return true;
+    const name = key.slice("env/".length);
+    const resolved = process.env[name];
+    return typeof resolved === "string" && resolved.length > 0;
+  };
+  const paid = (config.paid ?? []).filter(isAvailable);
+  // free providers are zod-passthrough objects; narrow to the shape isAvailable reads.
+  const free = (config.free ?? []).filter((p) => isAvailable(p as { apiKey?: string }));
+  let strategy = config.strategy;
+  if (paid.length === 0 && (strategy === "paid-first" || strategy === "paid-only")) {
+    strategy = free.length > 0 ? "free-only" : strategy;
+  }
+  if (free.length === 0 && (strategy === "free-first" || strategy === "free-only")) {
+    strategy = paid.length > 0 ? "paid-only" : strategy;
+  }
+  return { ...config, paid, free, strategy };
+}
+
+/**
  * Build a free-llm-router RouterConfig from a UnifiedRouterConfig by applying
  * the strategy's qualityScore banding and merging paid + free providers.
  *
@@ -21,6 +48,7 @@ function toRouterConfig(config: UnifiedRouterConfig) {
     ...(config.timeoutMs ? { timeoutMs: config.timeoutMs } : {}),
     ...(config.cooldownMs ? { cooldownMs: config.cooldownMs } : {}),
     ...(config.catalogTtlMs ? { catalogTtlMs: config.catalogTtlMs } : {}),
+    ...(config.fallbackTiers ? { fallback: { tiers: config.fallbackTiers } } : {}),
     freeOnly: config.strategy === "free-only",
     providers,
   };
@@ -28,7 +56,8 @@ function toRouterConfig(config: UnifiedRouterConfig) {
 
 export function createUnifiedRouter(config: UnifiedRouterConfig): ModelRouter {
   const validated = parseUnifiedConfig(config);
-  const routerConfig = toRouterConfig(validated);
+  const filtered = filterUnavailableProviders(validated);
+  const routerConfig = toRouterConfig(filtered);
   return createRouterFromConfig(routerConfig);
 }
 

@@ -53,6 +53,20 @@ const configSchema = z.object({
   timeoutMs: z.number().int().positive().optional(),
   cooldownMs: z.number().int().positive().optional(),
   catalogTtlMs: z.number().int().min(0).optional(),
+  /**
+   * 限制候选模型池到这些 tier(free-llm-router 的 9 档)。
+   * 不配时默认全部 9 档都可选。配了之后,只有 tier 落在这些档位里的模型才会被选中。
+   * 例:["high-1","high-2","high-3","medium-1","medium-2","medium-3"] 排除 low-* 模型。
+   */
+  fallbackTiers: z
+    .array(
+      z.enum([
+        "high-1", "high-2", "high-3",
+        "medium-1", "medium-2", "medium-3",
+        "low-1", "low-2", "low-3",
+      ])
+    )
+    .optional(),
 });
 
 export interface UnifiedRouterConfig extends z.infer<typeof configSchema> {}

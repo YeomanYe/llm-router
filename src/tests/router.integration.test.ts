@@ -86,19 +86,25 @@ describe("createUnifiedRouter integration", () => {
     // calling .chat with mock fetch covered above; here just assert construction
   });
 
-  it("throws when strategy/ providers inconsistent (paid-only, no paid)", () => {
-    expect(() =>
-      createUnifiedRouter({
-        strategy: "paid-only",
-        free: [
-          {
-            type: "openai-compatible",
-            name: "openrouter",
-            baseUrl: "https://openrouter.ai/api/v1",
-            apiKey: "x",
-          },
-        ],
-      }),
-    ).toThrow(/paid-only/);
+  it("paid-only with no paid but a free provider downgrades to free-only (no throw)", () => {
+    // filterUnavailableProviders drops the empty paid group and downgrades the
+    // strategy, so "no paid configured but a free provider exists" still builds.
+    const router = createUnifiedRouter({
+      strategy: "paid-only",
+      free: [
+        {
+          type: "openai-compatible",
+          name: "openrouter",
+          baseUrl: "https://openrouter.ai/api/v1",
+          apiKey: "x",
+        },
+      ],
+    });
+    expect(router).toBeDefined();
+  });
+
+  it("throws when paid-only has neither paid nor free providers", () => {
+    // Nothing to downgrade to → applyStrategy surfaces the paid-only inconsistency.
+    expect(() => createUnifiedRouter({ strategy: "paid-only" })).toThrow(/paid-only/);
   });
 });
