@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { chatWithTiers } from "./chat.js";
 import { createUnifiedRouterFromFile } from "./router.js";
 
@@ -144,7 +146,19 @@ async function main(): Promise<void> {
 }
 
 // Only run main when invoked directly, not when imported by tests.
-const isDirect = import.meta.url === `file://${process.argv[1]}`;
+// Compare realpaths so invocation via a symlinked bin (npm link / global
+// install → `llmr`) still counts as direct: argv[1] is the symlink while
+// import.meta.url is the resolved module path; a raw string compare would miss.
+function invokedDirectly(): boolean {
+  const argv1 = process.argv[1];
+  if (!argv1) return false;
+  try {
+    return realpathSync(argv1) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+const isDirect = invokedDirectly();
 if (isDirect) {
   main().catch((err: unknown) => {
     console.error(err instanceof Error ? err.message : String(err));
