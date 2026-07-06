@@ -1,7 +1,7 @@
 import type { PaidProviderConfig, UnifiedRouterConfig } from "./config.js";
 
 export type MergedProvider = {
-  type: "openai-compatible" | "cloudflare-workers-ai";
+  type: "openai-compatible" | "cloudflare-workers-ai" | "anthropic-messages";
   name: string;
   baseUrl?: string;
   apiKey?: string;
@@ -41,8 +41,10 @@ function paidToMerged(
   // catalog. (Operator may still opt back in by setting discoverModels:true on
   // the paid config — but PaidProviderConfig has no such field today, so the
   // engine's default is overridden to false here.)
+  const type: MergedProvider["type"] =
+    p.protocol === "anthropic" ? "anthropic-messages" : "openai-compatible";
   return {
-    type: "openai-compatible",
+    type,
     name: p.name,
     baseUrl: p.baseUrl,
     apiKey: p.apiKey,

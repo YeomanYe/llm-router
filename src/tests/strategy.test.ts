@@ -88,4 +88,38 @@ describe("applyStrategy", () => {
     const scores = paidModels(merged).map((m) => m.qualityScore as number);
     expect(scores[0]).toBeGreaterThan(scores[1]);
   });
+
+  it("protocol=anthropic produces an anthropic-messages merged provider", () => {
+    const merged = applyStrategy({
+      strategy: "paid-only",
+      paid: [
+        {
+          name: "anthropic-paid",
+          baseUrl: "https://api.anthropic.com",
+          apiKey: "env/ZHIPU_API_KEY",
+          models: [{ id: "claude-sonnet-4-6", qualityScore: 0.95 }],
+          protocol: "anthropic",
+        },
+      ],
+    });
+    const p = merged.find((m) => m.name === "anthropic-paid");
+    expect(p?.type).toBe("anthropic-messages");
+    expect(p?.baseUrl).toBe("https://api.anthropic.com");
+    expect(p?.staticModels?.[0].id).toBe("claude-sonnet-4-6");
+  });
+
+  it("default protocol (omitted) stays openai-compatible", () => {
+    const merged = applyStrategy({
+      strategy: "paid-only",
+      paid: [
+        {
+          name: "minimax",
+          baseUrl: "https://api.minimaxi.com/v1",
+          apiKey: "env/MINIMAX_API_KEY",
+          models: [{ id: "abab6.5-chat" }],
+        },
+      ],
+    });
+    expect(merged[0].type).toBe("openai-compatible");
+  });
 });

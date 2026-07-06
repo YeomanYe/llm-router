@@ -1,3 +1,4 @@
+export type { ObjectRequest, ObjectResponse } from "free-llm-router";
 export {
   NoAvailableModelError,
   ProviderError,

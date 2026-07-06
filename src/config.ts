@@ -24,6 +24,7 @@ const paidProviderSchema = z.object({
   models: z.array(modelEntrySchema).min(1),
   headers: z.record(z.string()).optional(),
   timeoutMs: z.number().int().positive().optional(),
+  protocol: z.enum(["openai", "anthropic"]).optional(),
 });
 
 export interface PaidProviderConfig
