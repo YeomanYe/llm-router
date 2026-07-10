@@ -107,4 +107,54 @@ describe("createUnifiedRouter integration", () => {
     // Nothing to downgrade to → applyStrategy surfaces the paid-only inconsistency.
     expect(() => createUnifiedRouter({ strategy: "paid-only" })).toThrow(/paid-only/);
   });
+
+  it("shuffle:true in unified config distributes load across paid providers", async () => {
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      const s = url.toString();
+      const model = s.includes("/chat/completions")
+        ? new URL(s).pathname.split("/")[1]
+        : "";
+      if (s.includes("/models")) {
+        return okResponse("[]") as unknown as Response;
+      }
+      // echo which provider served by reading the host
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          id: "1",
+          model,
+          choices: [{ message: { role: "assistant", content: s.includes("a.com") ? "A" : "B" }, index: 0 }],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+      } as unknown as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const router = createUnifiedRouter({
+      strategy: "paid-only",
+      shuffle: true,
+      paid: [
+        {
+          name: "svcA",
+          baseUrl: "https://a.com/v1",
+          apiKey: "k",
+          models: [{ id: "m-a", qualityScore: 0.9 }],
+        },
+        {
+          name: "svcB",
+          baseUrl: "https://b.com/v1",
+          apiKey: "k",
+          models: [{ id: "m-b", qualityScore: 0.9 }],
+        },
+      ],
+    });
+
+    const providers = new Set<string>();
+    for (let i = 0; i < 20; i += 1) {
+      const res = await router.chat({ messages: [{ role: "user", content: "hi" }] });
+      providers.add(res.provider);
+    }
+    expect(providers.size).toBeGreaterThan(1);
+  });
 });

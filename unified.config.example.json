@@ -22,5 +22,6 @@
       "apiKey": "env/OPEN_ROUTER_API_KEY"
     }
   ],
+  "shuffle": false,
   "timeoutMs": 30000
 }

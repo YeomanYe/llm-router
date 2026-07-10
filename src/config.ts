@@ -54,6 +54,15 @@ const configSchema = z.object({
   cooldownMs: z.number().int().positive().optional(),
   catalogTtlMs: z.number().int().min(0).optional(),
   /**
+   * 随机化候选模型顺序(router 级默认)。
+   * - true:每次调用打乱候选池,分散负载到不同模型(而不是总挑 quality 最高的)。
+   * - 单次调用可在 ChatRequest.shuffle 里覆盖(显式 false 优先)。
+   * 配合 model/models + fallbackToRest 实现两种语义:
+   *   ① 指定模型不可用时随机 fallback → model:"X" + fallbackToRest:true + shuffle:true
+   *   ② 完全随机选模型 → shuffle:true(不指定 model)
+   */
+  shuffle: z.boolean().optional(),
+  /**
    * 限制候选模型池到这些 tier(free-llm-router 的 9 档)。
    * 不配时默认全部 9 档都可选。配了之后,只有 tier 落在这些档位里的模型才会被选中。
    * 例:["high-1","high-2","high-3","medium-1","medium-2","medium-3"] 排除 low-* 模型。

@@ -59,4 +59,13 @@ describe("parseUnifiedConfig", () => {
       "free-only",
     );
   });
+
+  it("accepts the shuffle router-level flag", () => {
+    const cfg = parseUnifiedConfig({
+      strategy: "paid-only",
+      paid: [validPaid],
+      shuffle: true,
+    });
+    expect(cfg.shuffle).toBe(true);
+  });
 });

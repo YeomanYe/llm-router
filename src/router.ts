@@ -48,6 +48,7 @@ function toRouterConfig(config: UnifiedRouterConfig) {
     ...(config.timeoutMs ? { timeoutMs: config.timeoutMs } : {}),
     ...(config.cooldownMs ? { cooldownMs: config.cooldownMs } : {}),
     ...(config.catalogTtlMs ? { catalogTtlMs: config.catalogTtlMs } : {}),
+    ...(config.shuffle !== undefined ? { shuffle: config.shuffle } : {}),
     ...(config.fallbackTiers ? { fallback: { tiers: config.fallbackTiers } } : {}),
     freeOnly: config.strategy === "free-only",
     providers,
