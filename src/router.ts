@@ -50,7 +50,9 @@ function toRouterConfig(config: UnifiedRouterConfig) {
     ...(config.catalogTtlMs ? { catalogTtlMs: config.catalogTtlMs } : {}),
     ...(config.shuffle !== undefined ? { shuffle: config.shuffle } : {}),
     ...(config.fallbackTiers ? { fallback: { tiers: config.fallbackTiers } } : {}),
-    freeOnly: config.strategy === "free-only",
+    // paid-first/free-first/free-only 都过滤 discovered 的非免费模型;
+    // 只有 paid-only 不需要过滤(全是 static paid 模型,没有 discovered 模型)。
+    freeOnly: config.strategy !== "paid-only",
     providers,
   };
 }
