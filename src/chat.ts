@@ -18,6 +18,34 @@ export interface TierChatOptions {
   timeoutMs?: number;
 }
 
+const DEBUG_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
+
+function isDebugEnabled(): boolean {
+  const value = process.env.LLM_ROUTER_DEBUG;
+  return value !== undefined && DEBUG_ENV_VALUES.has(value.toLowerCase());
+}
+
+function debugLog(message: string): void {
+  if (!isDebugEnabled()) return;
+  console.error(`[llm-router] ${message}`);
+}
+
+function errorSummary(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+
+  const details = error as Error & { status?: unknown; retryAfterMs?: unknown };
+  const suffixes = [
+    typeof details.status === "number" ? `status=${details.status}` : "",
+    typeof details.retryAfterMs === "number"
+      ? `retryAfterMs=${details.retryAfterMs}`
+      : "",
+  ].filter(Boolean);
+  const suffix = suffixes.length > 0 ? ` ${suffixes.join(" ")}` : "";
+  return `${error.name}: ${error.message}${suffix}`
+    .replace(/\s+/g, " ")
+    .slice(0, 500);
+}
+
 /**
  * Try an ordered list of tiers until one serves the request.
  *
@@ -41,8 +69,10 @@ export async function chatWithTiers(
     throw new Error("chatWithTiers requires at least one tier");
   }
   let lastErr: unknown;
+  debugLog(`chat tiers=${tiers.join(",")}`);
   for (const tier of tiers) {
     try {
+      debugLog(`tier start ${tier}`);
       const res = await router.chat({
         tier: tier as never,
         messages,
@@ -52,6 +82,9 @@ export async function chatWithTiers(
           : {}),
         ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}),
       });
+      debugLog(
+        `tier success ${tier} provider=${res.provider} model=${res.model}`,
+      );
       return {
         content: res.content,
         provider: res.provider,
@@ -63,6 +96,7 @@ export async function chatWithTiers(
       // Any other provider error → free-llm-router already retried within the
       // tier, so we also advance to the next (fallback) tier rather than fail.
       lastErr = err;
+      debugLog(`tier failure ${tier} error=${errorSummary(err)}`);
     }
   }
   throw lastErr instanceof Error
